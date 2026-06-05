@@ -1,134 +1,319 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tuna Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            margin: 0;
+            padding: 16px;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        h1 { font-size: 1.6rem; margin: 0 0 20px; }
+        h2 { font-size: 1.2rem; margin: 24px 0 8px; }
+        h3 { font-size: 1rem; margin: 16px 0 6px; color: #444; }
+        p  { margin: 4px 0; }
+
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            background: #fff;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 280px;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        th:first-child, td:first-child { text-align: left; }
+        th:last-child, td:last-child   { border-right: none; }
+        tr:last-child td               { border-bottom: none; }
+
+        thead tr:first-child th {
+            background: #FC4C02;
+            color: #fff;
+            text-align: left;
+            font-size: 0.9rem;
+            letter-spacing: 0.03em;
+            border-right: none;
+        }
+
+        thead tr:nth-child(2) th {
+            background: #f0f0f0;
+            font-weight: 600;
+        }
+
+        tbody tr:nth-child(even) { background: #fafafa; }
+        tbody tr:last-child td   { background: #f0f0f0; font-weight: 600; }
+
+        .chart-wrap {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            height: 420px;
+        }
+
+        .chart-wrap canvas { flex: 1; min-height: 0; }
+
+        @media (max-width: 600px) {
+            .chart-wrap { height: 320px; }
+        }
+
+        .goals {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .goal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .goal-block h3 { margin-top: 0; }
+
+        .progress-bar-wrap {
+            background: #e0e0e0;
+            border-radius: 4px;
+            height: 10px;
+            margin: 6px 0 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #FC4C02;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .footer {
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .footer a { color: #FC4C02; text-decoration: none; font-weight: 500; }
+        .footer img { width: 130px; }
+
+        @media (max-width: 480px) {
+            .goal-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
 
 <h1>Tuna Tracker</h1>
 
-<table border="1">
-    <tr>
-        <th colspan="100%">Mileage</th></tb>
-    </tr>
+<div class="table-wrap">
+<table>
+    <thead>
+    <tr><th colspan="100">Mileage</th></tr>
     <tr>
         <th></th>
-        {% for year in stats.get_years() %}
-        <th>{{year}}</th>
-        {% endfor %}
+        {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
         <th>Total</th>
     </tr>
-
+    </thead>
+    <tbody>
     {% for type in stats.get_activity_types() %}
     <tr>
         <td>{{type}}</td>
-        {% for year in stats.get_years() %}
-        <td>{{stats.get_distance_by_year_type(year, type)}}</td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td>{{stats.get_distance_by_year_type(year, type)}}</td>{% endfor %}
         <td><b>{{stats.get_total_distance_by_type(type)}}</b></td>
-    </tr>  
+    </tr>
     {% endfor %}
-
     <tr>
         <td><b>Total</b></td>
-        {% for year in stats.get_years() %}
-        <td><b>{{stats.get_total_distance_by_year(year)}}</b></td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td><b>{{stats.get_total_distance_by_year(year)}}</b></td>{% endfor %}
         <td></td>
     </tr>
-
+    </tbody>
 </table>
+</div>
 
-<br>
-
-<table border="1">
-    <tr>
-        <th colspan="100%">Moving Time</th></tb>
-    </tr>
+<div class="table-wrap">
+<table>
+    <thead>
+    <tr><th colspan="100">Moving Time (hrs)</th></tr>
     <tr>
         <th></th>
-        {% for year in stats.get_years() %}
-        <th>{{year}}</th>
-        {% endfor %}
+        {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
         <th>Total</th>
     </tr>
-
+    </thead>
+    <tbody>
     {% for type in stats.get_activity_types() %}
     <tr>
         <td>{{type}}</td>
-        {% for year in stats.get_years() %}
-        <td>{{stats.get_moving_time_by_year_type(year, type)}}</td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td>{{stats.get_moving_time_by_year_type(year, type)}}</td>{% endfor %}
         <td><b>{{stats.get_total_moving_time_by_type(type)}}</b></td>
-    </tr>  
+    </tr>
     {% endfor %}
-
     <tr>
         <td><b>Total</b></td>
-        {% for year in stats.get_years() %}
-        <td><b>{{stats.get_total_moving_time_by_year(year)}}</b></td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td><b>{{stats.get_total_moving_time_by_year(year)}}</b></td>{% endfor %}
         <td></td>
     </tr>
-</table> 
+    </tbody>
+</table>
+</div>
 
-<br>
-
-<table border="1">
-    <tr>
-        <th colspan="100%">Activity Count</th></tb>
-    </tr>
+<div class="table-wrap">
+<table>
+    <thead>
+    <tr><th colspan="100">Activity Count</th></tr>
     <tr>
         <th></th>
-        {% for year in stats.get_years() %}
-        <th>{{year}}</th>
-        {% endfor %}
+        {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
         <th>Total</th>
     </tr>
-
+    </thead>
+    <tbody>
     {% for type in stats.get_activity_types() %}
     <tr>
         <td>{{type}}</td>
-        {% for year in stats.get_years() %}
-        <td>{{stats.get_count_by_year_type(year, type)}}</td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td>{{stats.get_count_by_year_type(year, type)}}</td>{% endfor %}
         <td><b>{{stats.get_count_by_type(type)}}</b></td>
-    </tr>  
+    </tr>
     {% endfor %}
-
     <tr>
         <td><b>Total</b></td>
-        {% for year in stats.get_years() %}
-        <td><b>{{stats.get_count_by_year(year)}}</b></td>
-        {% endfor %}
+        {% for year in stats.get_years() %}<td><b>{{stats.get_count_by_year(year)}}</b></td>{% endfor %}
         <td></td>
     </tr>
-</table> 
+    </tbody>
+</table>
+</div>
 
-<img src="data:image/png;base64,{{ mile_plot }}" alt="Line Graph">
-<img src="data:image/png;base64,{{ moving_time_plot }}" alt="Line Graph">
+<div class="chart-wrap">
+    <canvas id="milesChart"></canvas>
+</div>
+<div class="chart-wrap">
+    <canvas id="mtChart"></canvas>
+</div>
 
-<h2>Goals</h2>
-<h3>Miles</h3>
-<p>Goal: {{goal.target_miles}}</p>
-<p>Percent Complete: {{goal.miles_percent_complete}}%</p>
-<p>Miles/day to complete: {{goal.miles_per_day}}</p>
-<p>Miles/week to complete: {{goal.miles_per_week}}</p>
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const COLORS = ['#FC4C02','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EF4444','#06B6D4','#84CC16','#F97316','#6366F1'];
 
-<h3>Moving Time</h3>
-<p>Goal: {{goal.target_moving_time}}</p>
-<p>Percent Complete: {{goal.moving_time_percent_complete}}%</p>
-<p>Moving time/day to complete: {{goal.moving_per_day}} minutes</p>
-<p>Moving time/week to complete: {{goal.moving_per_week}} hours</p>
+function buildChart(id, label, data) {
+    const years = Object.keys(data);
+    const datasets = years.map((year, i) => ({
+        label: year,
+        data: data[year],
+        borderColor: COLORS[i % COLORS.length],
+        backgroundColor: COLORS[i % COLORS.length] + '22',
+        tension: 0.3,
+        pointRadius: 3,
+        fill: false,
+    }));
+    new Chart(document.getElementById(id), {
+        type: 'line',
+        data: { labels: MONTHS, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                title: { display: true, text: label },
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#e5e5e5' } },
+                x: { grid: { color: '#e5e5e5' } },
+            },
+        },
+    });
+}
 
-<br>
+buildChart('milesChart', 'Monthly Miles by Year', {{ miles_chart | safe }});
+buildChart('mtChart',    'Monthly Moving Time by Year (hrs)', {{ mt_chart | safe }});
+</script>
 
-<a style="color: #FC4C02;" href="https://www.strava.com/">View on Strava</a>
+<div class="goals">
+    <h2>Goals</h2>
+    <div class="goal-grid">
+        <div class="goal-block">
+            <h3>Miles</h3>
+            <p>Goal: <b>{{goal.target_miles}}</b></p>
+            <p>{{goal.miles_percent_complete}}% complete</p>
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" style="width: {{[goal.miles_percent_complete, 100]|min}}%"></div>
+            </div>
+            <p>{{goal.miles_per_day}} mi/day remaining</p>
+            <p>{{goal.miles_per_week}} mi/week remaining</p>
+        </div>
+        <div class="goal-block">
+            <h3>Moving Time</h3>
+            <p>Goal: <b>{{goal.target_moving_time}} hrs</b></p>
+            <p>{{goal.moving_time_percent_complete}}% complete</p>
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" style="width: {{[goal.moving_time_percent_complete, 100]|min}}%"></div>
+            </div>
+            <p>{{goal.moving_per_day}} min/day remaining</p>
+            <p>{{goal.moving_per_week}} hrs/week remaining</p>
+        </div>
+    </div>
+</div>
 
-<br>
-<br>
+<div class="goals">
+    <h2>Commute Miles</h2>
+    {% if commute_miles %}
+    <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+    <table style="width:100%; border-collapse: collapse; white-space: nowrap;">
+        <thead>
+        <tr>
+            {% for year in commute_miles %}<th style="text-align:right; padding: 6px 12px; border-bottom: 1px solid #e0e0e0;">{{year}}</th>{% endfor %}
+            <th style="text-align:right; padding: 6px 12px; border-bottom: 1px solid #e0e0e0;">Total</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            {% for year, miles in commute_miles.items() %}<td style="text-align:right; padding: 6px 12px;">{{miles}} mi</td>{% endfor %}
+            <td style="text-align:right; padding: 6px 12px;"><b>{{commute_miles.values()|sum}} mi</b></td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p style="color:#888;">No commute activities found.</p>
+    {% endif %}
+</div>
 
-<img style="width: 150px" src="/static/api_logo_pwrdBy_strava_horiz_light.png">
+<div class="footer">
+    <a href="https://www.strava.com/">View on Strava</a>
+    <img src="/static/api_logo_pwrdBy_strava_horiz_light.png" alt="Powered by Strava">
+</div>
 
 </body>
 </html>

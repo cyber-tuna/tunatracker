@@ -40,101 +40,74 @@ class Goal:
 
 
 class Stats:
+    """Aggregates activity totals from a single source of truth.
+
+    All tallies live in one nested dict, ``year -> type -> bucket``, where each
+    bucket holds raw ``distance`` (meters), ``moving_time`` (seconds), and
+    ``count``. Per-year and per-type totals are summed on demand, so there is
+    no parallel bookkeeping to keep in sync.
+    """
+
     def __init__(self):
-        self.years = set()
-        self.activity_types = set()
-        self.distance_by_year = {}
-        self.total_mileage = 0
-        self.total_moving_time = 0
-
-        self.distance_per_activity = {}
-        self.distance_per_year = {}
-        self.distance_by_year_type = {}
-
-        self.moving_time_per_activity = {}
-        self.moving_time_per_year = {}
-        self.moving_time_by_year_type = {}
-
-        self.count_per_activity = {}
-        self.count_per_year = {}
-        self.count_by_year_type = {}
+        self._tally = {}
 
     def add_activity(self, activity):
-        year = activity.year
-        self.years.add(year)
-        self.activity_types.add(activity.activity_type)
-
-        self.distance_by_year.setdefault(activity.activity_type, 0)
-
-        # Tally total distance by activity
-        self.distance_per_activity.setdefault(activity.activity_type, 0)
-        self.distance_per_activity[activity.activity_type] += activity.distance
-
-        # Tally total distance by year
-        self.distance_per_year.setdefault(year, 0)
-        self.distance_per_year[year] += activity.distance
-
-        # Tally total moving_time by activity
-        self.moving_time_per_activity.setdefault(activity.activity_type, 0)
-        self.moving_time_per_activity[activity.activity_type] += activity.moving_time
-
-        # Tally activity count by activity
-        self.count_per_activity.setdefault(activity.activity_type, 0)
-        self.count_per_activity[activity.activity_type] += 1
-
-        # Tally total moving_time by year
-        self.moving_time_per_year.setdefault(year, 0)
-        self.moving_time_per_year[year] += activity.moving_time
-
-        # Tally activity count by year
-        self.count_per_year.setdefault(year, 0)
-        self.count_per_year[year] += 1
-
-        # Tally distance by year type
-        year = activity.year
-        self.distance_by_year_type.setdefault(year, {})
-        self.distance_by_year_type[year].setdefault(activity.activity_type, 0)
-        self.distance_by_year_type[year][activity.activity_type] += activity.distance
-
-        # Tally moving time by year type
-        self.moving_time_by_year_type.setdefault(year, {})
-        self.moving_time_by_year_type[year].setdefault(activity.activity_type, 0)
-        self.moving_time_by_year_type[year][activity.activity_type] += activity.moving_time
-
-        # Tally activity count by year type
-        self.count_by_year_type.setdefault(year, {})
-        self.count_by_year_type[year].setdefault(activity.activity_type, 0)
-        self.count_by_year_type[year][activity.activity_type] += 1
+        bucket = self._tally.setdefault(activity.year, {}).setdefault(
+            activity.activity_type, {"distance": 0, "moving_time": 0, "count": 0})
+        bucket["distance"] += activity.distance
+        bucket["moving_time"] += activity.moving_time
+        bucket["count"] += 1
 
     def get_years(self):
-        return list(self.years)
+        return sorted(self._tally)
 
     def get_activity_types(self):
-        return list(self.activity_types)
+        types = set()
+        for by_type in self._tally.values():
+            types.update(by_type)
+        return sorted(types)
+
+    def _sum(self, field, year=None, act_type=None):
+        """Sum a bucket field, optionally restricted to a year and/or type."""
+        years = [year] if year is not None else self._tally
+        total = 0
+        for y in years:
+            for t, bucket in self._tally.get(y, {}).items():
+                if act_type is None or t == act_type:
+                    total += bucket[field]
+        return total
+
+    @staticmethod
+    def _miles(meters):
+        return int(meters * 0.000621371)
+
+    @staticmethod
+    def _hours(seconds):
+        return int(seconds / 3600)
 
     def get_total_distance_by_type(self, act_type):
-        return int(self.distance_per_activity[act_type] * 0.000621371)
+        return self._miles(self._sum("distance", act_type=act_type))
 
     def get_total_distance_by_year(self, year):
-        return int(self.distance_per_year.get(year, 0) * 0.000621371)
+        return self._miles(self._sum("distance", year=year))
 
     def get_distance_by_year_type(self, year, act_type):
-        return int(self.distance_by_year_type[year].get(act_type,0) * 0.000621371)
+        return self._miles(self._sum("distance", year=year, act_type=act_type))
 
     def get_total_moving_time_by_type(self, act_type):
-        return int(self.moving_time_per_activity[act_type] / 3600)
+        return self._hours(self._sum("moving_time", act_type=act_type))
 
     def get_total_moving_time_by_year(self, year):
-        return int(self.moving_time_per_year.get(year, 0) / 3600)
+        return self._hours(self._sum("moving_time", year=year))
 
     def get_moving_time_by_year_type(self, year, act_type):
-        return int(self.moving_time_by_year_type[year].get(act_type,0) / 3600)
+        return self._hours(self._sum("moving_time", year=year, act_type=act_type))
 
     def get_count_by_type(self, act_type):
-        return int(self.count_per_activity[act_type])
+        return self._sum("count", act_type=act_type)
 
     def get_count_by_year(self, year):
-        return int(self.count_per_year[year])
+        return self._sum("count", year=year)
 
     def get_count_by_year_type(self, year, act_type):
-        return int(self.count_by_year_type[year].get(act_type,0))
+        return self._sum("count", year=year, act_type=act_type)

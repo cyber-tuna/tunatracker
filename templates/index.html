@@ -1,17 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tuna Tracker</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 32px 16px;
+            background: #f5f5f5;
+            color: #222;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            min-height: 100vh;
+        }
+
+        h1 { margin: 0; font-size: 1.6rem; }
+        p  { margin: 0; color: #555; }
+
+        a img { display: block; max-width: 200px; }
+        .logo { width: 130px; }
+    </style>
 </head>
 <body>
     <h1>Tuna Tracker</h1>
-    <a> Click the button below to authenticate with Strava</a>
-    <br>
-    <a href="{{ link_url }}" target="_blank">
-        <img src="{{ image_url }}" alt="Image">
+    <p>Click the button below to authenticate with Strava</p>
+    <a href="{{ link_url }}">
+        <img src="{{ image_url }}" alt="Connect with Strava">
     </a>
-    <br>
-    <br>
-    <img style="width: 150px" src="/static/api_logo_pwrdBy_strava_horiz_light.png">
+    <img class="logo" src="/static/api_logo_pwrdBy_strava_horiz_light.png" alt="Powered by Strava">
 </body>
 </html>
