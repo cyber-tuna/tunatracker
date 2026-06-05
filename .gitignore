@@ -1,0 +1,8 @@
+# Local data — never commit personal activity data or OAuth tokens
+activities.json
+tokens.json
+response
+
+# Python
+__pycache__/
+*.pyc

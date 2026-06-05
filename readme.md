@@ -1,14 +1,27 @@
 # Usage
 
 ```bash
-GOAL_MILES=<mileage goal> GOAL_MOVING=<moving time goal> HOST=<server URL> APP_SECRET=<app secret> CLIENT_ID=<client ID>  CLIENT_SECRET=<client secret> python3 tunatracker.py
+GOAL_MILES=<mileage goal> GOAL_MOVING=<moving time goal> SERVER_URL=<server URL> CLIENT_ID=<client ID> CLIENT_SECRET=<client secret> python3 tunatracker.py
 ```
+
+On first run, open the app and authenticate with Strava once. Tokens are saved
+locally (`tokens.json`) and refreshed automatically, so you won't need to
+re-authenticate after a restart.
+
+Activities are cached locally (`activities.json`). Each visit to `/stats` fetches
+only activities recorded since the last sync (plus a 30-day trailing window to
+pick up edits) instead of re-downloading your entire history.
 
 Configuration:
 * `CLIENT_ID`, `CLIENT_SECRET`: Found at Strava.com under settings->My API Application
-* `APP_SERET`: A random value provided to flask for cookie signing
 * `SERVER_URL`: The URL and port to which Strava will redirect the user after authentication. Defaults to "localhost:5000"
 * `GOAL_MILES`: Mileage goal for the current year
-* `GOAL_MOVING` : Moving time (in hours) goal for the current year
-* `DEBUG`: Optional debug flag. If set, a local cached version of activity data will be used instead of retrieveing from the Strava API
+* `GOAL_MOVING`: Moving time (in hours) goal for the current year
+* `ACTIVITIES_FILE`: Path to the activity cache. Defaults to "activities.json"
+* `TOKENS_FILE`: Path to the OAuth token file. Defaults to "tokens.json"
+* `DEBUG`: Optional debug flag. If set, the local activity cache is used and no Strava API calls are made (offline mode)
 
+## Forcing a full resync
+
+Visit `/stats?resync=1` to ignore the cache window and re-fetch your entire
+activity history (e.g. to rebuild the cache from scratch).
