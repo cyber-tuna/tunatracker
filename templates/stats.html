@@ -45,9 +45,34 @@
             border-right: 1px solid #e0e0e0;
         }
 
-        th:first-child, td:first-child { text-align: left; }
-        th:last-child, td:last-child   { border-right: none; }
-        tr:last-child td               { border-bottom: none; }
+        tr:last-child td { border-bottom: none; }
+
+        th:last-child, td:last-child { border-right: none; }
+
+        /* Pin the activity (first) column to the left edge (Excel-style frozen
+           column) so the row label stays visible while the year columns scroll
+           horizontally. It gets a distinct, slightly darker background that
+           deliberately ignores the row striping, plus a crisp 1px divider line
+           (first box-shadow) over a soft depth shadow (second). This reads as
+           "special, pinned" and keeps the scrolling cells from visually bleeding
+           into it at the seam. */
+        th:first-child, td:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: #ededed;
+            box-shadow: 1px 0 0 0 #ccc, 4px 0 6px -4px rgba(0, 0, 0, 0.15);
+        }
+
+        /* The title cell spans the full table width, so pin its text to the left
+           with a sticky inline span — the label stays visible while the cell
+           scrolls horizontally. left matches the cell padding so it lines up
+           with the activity column beneath it. */
+        thead tr:first-child th .col-title {
+            position: sticky;
+            left: 12px;
+            display: inline-block;
+        }
 
         thead tr:first-child th {
             background: #FC4C02;
@@ -59,12 +84,26 @@
         }
 
         thead tr:nth-child(2) th {
-            background: #f0f0f0;
+            background: #ededed;
             font-weight: 600;
         }
 
         tbody tr:nth-child(even) { background: #fafafa; }
-        tbody tr:last-child td   { background: #f0f0f0; font-weight: 600; }
+        tbody tr:last-child td   { background: #ededed; font-weight: 600; }
+
+        /* The commute table's single row is also its last row, so it would pick
+           up the gray/bold "total row" styling above. Keep its value cells light
+           like a normal data row. It also has no row-label column, so its first
+           column is just a year — don't freeze, shade, or shadow it; render it
+           like any other cell (the gray header row above it is unchanged). */
+        table.commute tbody td { background: #fff; font-weight: 400; }
+        table.commute thead tr:nth-child(2) th:first-child,
+        table.commute tbody td:first-child {
+            position: static;
+            text-align: right;
+            box-shadow: none;
+        }
+        table.commute tbody td:first-child { background: #fff; }
 
         .chart-wrap {
             background: #fff;
@@ -138,7 +177,7 @@
 <div class="table-wrap">
 <table>
     <thead>
-    <tr><th colspan="100">Mileage</th></tr>
+    <tr><th colspan="100"><span class="col-title">Mileage</span></th></tr>
     <tr>
         <th></th>
         {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
@@ -165,7 +204,7 @@
 <div class="table-wrap">
 <table>
     <thead>
-    <tr><th colspan="100">Moving Time (hrs)</th></tr>
+    <tr><th colspan="100"><span class="col-title">Moving Time (hrs)</span></th></tr>
     <tr>
         <th></th>
         {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
@@ -192,7 +231,7 @@
 <div class="table-wrap">
 <table>
     <thead>
-    <tr><th colspan="100">Activity Count</th></tr>
+    <tr><th colspan="100"><span class="col-title">Activity Count</span></th></tr>
     <tr>
         <th></th>
         {% for year in stats.get_years() %}<th>{{year}}</th>{% endfor %}
@@ -215,6 +254,26 @@
     </tbody>
 </table>
 </div>
+
+{% if commute_miles %}
+<div class="table-wrap">
+<table class="commute">
+    <thead>
+    <tr><th colspan="100"><span class="col-title">Commute Mileage</span></th></tr>
+    <tr>
+        {% for year in commute_miles %}<th>{{year}}</th>{% endfor %}
+        <th>Total</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        {% for year, miles in commute_miles.items() %}<td>{{miles}}</td>{% endfor %}
+        <td><b>{{commute_miles.values()|sum}}</b></td>
+    </tr>
+    </tbody>
+</table>
+</div>
+{% endif %}
 
 <div class="chart-wrap">
     <canvas id="milesChart"></canvas>
@@ -284,30 +343,6 @@ buildChart('mtChart',    'Monthly Moving Time by Year (hrs)', {{ mt_chart | safe
             <p>{{goal.moving_per_week}} hrs/week remaining</p>
         </div>
     </div>
-</div>
-
-<div class="goals">
-    <h2>Commute Miles</h2>
-    {% if commute_miles %}
-    <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
-    <table style="width:100%; border-collapse: collapse; white-space: nowrap;">
-        <thead>
-        <tr>
-            {% for year in commute_miles %}<th style="text-align:right; padding: 6px 12px; border-bottom: 1px solid #e0e0e0;">{{year}}</th>{% endfor %}
-            <th style="text-align:right; padding: 6px 12px; border-bottom: 1px solid #e0e0e0;">Total</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr>
-            {% for year, miles in commute_miles.items() %}<td style="text-align:right; padding: 6px 12px;">{{miles}} mi</td>{% endfor %}
-            <td style="text-align:right; padding: 6px 12px;"><b>{{commute_miles.values()|sum}} mi</b></td>
-        </tr>
-        </tbody>
-    </table>
-    </div>
-    {% else %}
-    <p style="color:#888;">No commute activities found.</p>
-    {% endif %}
 </div>
 
 <div class="footer">

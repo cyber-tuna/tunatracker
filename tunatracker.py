@@ -17,6 +17,10 @@ app = Flask(__name__)
 # Activities on this gear (or flagged as a trainer) are lumped into VirtualRide.
 VIRTUAL_RIDE_GEAR_IDS = {"b11855420", "b8536861"}
 
+# Shorter labels for the activity column. Strava's sport_type names are verbose
+# and waste horizontal space in the tables; map them to compact display names.
+DISPLAY_NAMES = {"MountainBikeRide": "MTB", "TrailRun":"Trail Run", "Kayaking": "Kayak", "VirtualRide": "Trainer"}
+
 
 @app.route("/authenticate")
 def authenticate():
@@ -50,6 +54,9 @@ def stats():
         activity_type = activity["sport_type"]
         if activity["gear_id"] in VIRTUAL_RIDE_GEAR_IDS or activity["trainer"]:
             activity_type = "VirtualRide"
+        # Apply after reclassification so the gear/trainer override works on the
+        # raw sport_type before it gets shortened.
+        activity_type = DISPLAY_NAMES.get(activity_type, activity_type)
 
         if activity.get("commute"):
             commute_miles[year] = commute_miles.get(year, 0) + activity["distance"]
@@ -74,7 +81,8 @@ def stats():
     goal_moving = int(os.environ.get("GOAL_MOVING", 100))
     goal = Goal(goal_miles, goal_moving, stats.get_total_distance_by_year(year), stats.get_total_moving_time_by_year(year))
 
-    commute_miles_display = {y: int(m * 0.000621371) for y, m in sorted(commute_miles.items())}
+    # Descending year order to match the stats tables (current year first).
+    commute_miles_display = {y: int(m * 0.000621371) for y, m in sorted(commute_miles.items(), reverse=True)}
 
     return render_template(
         'stats.html',

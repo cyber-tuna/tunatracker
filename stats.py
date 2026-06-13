@@ -59,7 +59,9 @@ class Stats:
         bucket["count"] += 1
 
     def get_years(self):
-        return sorted(self._tally)
+        # Descending so the current year is the leftmost column (no horizontal
+        # scroll needed to see it on mobile).
+        return sorted(self._tally, reverse=True)
 
     def get_activity_types(self):
         types = set()
