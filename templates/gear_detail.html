@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% macro money(value) %}{% if value is none %}&mdash;{% else %}${{ '%.2f' % value }}{% endif %}{% endmacro %}
+
+{% block content %}
+<h2 style="margin-top: 0;">
+    {{ g.name }}
+    {% if g.retired %} <span class="tag">retired</span>{% endif %}
+</h2>
+{% if g.brand_model %}<p style="color: #777;">{{ g.brand_model }}</p>{% endif %}
+
+<div class="panel">
+    <p><b>{{ g.miles }}</b> miles &middot; <b>{{ g.hours }}</b> hours &middot; <b>{{ g.count }}</b> activities</p>
+    {% if g.strava_miles and g.strava_miles != g.miles %}
+    <p style="color: #777; font-size: 0.85rem;">Strava lifetime odometer: {{ g.strava_miles }} miles</p>
+    {% endif %}
+    {% if g.miles_since_service is not none %}
+    <p>{{ g.miles_since_service }} miles since last service</p>
+    {% endif %}
+    <p>
+        Total cost: <b>{{ money(g.total_cost) }}</b>
+        ({{ money(g.purchase_price or 0) }} purchase +
+        {{ money(g.maintenance_cost) }} maintenance +
+        {{ money(g.component_cost) }} components)
+    </p>
+    <p>Cost per mile: <b>{{ money(g.cost_per_mile) }}</b> &middot; Cost per hour: <b>{{ money(g.cost_per_hour) }}</b></p>
+
+    <form class="add-form" method="post" action="{{ url_for('set_price', gear_id=g.gear_id) }}">
+        <label>Purchase price
+            <input type="number" name="purchase_price" step="0.01" min="0"
+                   value="{{ g.purchase_price if g.purchase_price is not none }}" placeholder="0.00">
+        </label>
+        <button type="submit">Save</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+<table class="plain">
+    <thead>
+    <tr><th colspan="100"><span class="col-title">Maintenance Log</span></th></tr>
+    <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Cost</th>
+        <th>Notes</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for m in g.maintenance %}
+    <tr>
+        <td>{{ m.date }}</td>
+        <td style="text-align: left;">{{ m.description }}</td>
+        <td>{{ money(m.cost) }}</td>
+        <td style="text-align: left;">{{ m.notes }}</td>
+        <td>
+            <form class="inline" method="post"
+                  action="{{ url_for('delete_maintenance', gear_id=g.gear_id, entry_id=m.id) }}">
+                <button class="subtle" type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" style="color: #777;">No maintenance logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="panel">
+    <h3 style="margin-top: 0;">Log maintenance</h3>
+    <form class="add-form" method="post" action="{{ url_for('add_maintenance', gear_id=g.gear_id) }}">
+        <label>Date <input type="date" name="date" required></label>
+        <label>Description <input type="text" name="description" required></label>
+        <label>Cost <input type="number" name="cost" step="0.01" min="0" placeholder="0.00"></label>
+        <label>Notes <input type="text" name="notes"></label>
+        <button type="submit">Add</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+<table class="plain">
+    <thead>
+    <tr><th colspan="100"><span class="col-title">Components</span></th></tr>
+    <tr>
+        <th>Component</th>
+        <th>Installed</th>
+        <th>Removed</th>
+        <th>Cost</th>
+        <th>Miles</th>
+        <th>Hours</th>
+        <th>$/mi</th>
+        <th>Notes</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for c in g.components %}
+    <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.installed }}</td>
+        <td>{{ c.removed or '' }}</td>
+        <td>{{ money(c.cost) }}</td>
+        <td>{{ c.miles }}</td>
+        <td>{{ c.hours }}</td>
+        <td>{{ money(c.cost_per_mile) }}</td>
+        <td style="text-align: left;">{{ c.notes }}</td>
+        <td>
+            {% if not c.removed %}
+            <form class="inline" method="post"
+                  action="{{ url_for('remove_component', gear_id=g.gear_id, entry_id=c.id) }}">
+                <button class="subtle" type="submit">Mark removed</button>
+            </form>
+            {% endif %}
+            <form class="inline" method="post"
+                  action="{{ url_for('delete_component', gear_id=g.gear_id, entry_id=c.id) }}">
+                <button class="subtle" type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="color: #777;">No components tracked yet.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="panel">
+    <h3 style="margin-top: 0;">Add component</h3>
+    <form class="add-form" method="post" action="{{ url_for('add_component', gear_id=g.gear_id) }}">
+        <label>Component <input type="text" name="name" required placeholder="Chain, tires, ..."></label>
+        <label>Installed <input type="date" name="installed" required></label>
+        <label>Removed <input type="date" name="removed"></label>
+        <label>Cost <input type="number" name="cost" step="0.01" min="0" placeholder="0.00"></label>
+        <label>Notes <input type="text" name="notes"></label>
+        <button type="submit">Add</button>
+    </form>
+</div>
+
+<p><a href="{{ url_for('gear') }}">&larr; All gear</a></p>
+{% endblock %}

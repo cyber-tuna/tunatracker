@@ -4,12 +4,13 @@ import datetime
 import json
 import os
 import sys
+import uuid
 
 from flask import Flask, redirect, render_template, request, url_for
 
 import storage
 import strava
-from stats import Activity, Goal, Stats
+from stats import Activity, Goal, Stats, build_gear_report
 
 app = Flask(__name__)
 
@@ -92,6 +93,102 @@ def stats():
         mt_chart=json.dumps(mt_chart),
         commute_miles=commute_miles_display,
     )
+
+
+def _build_report(resync_gear=False):
+    """Sync activities + gear metadata and build the per-gear report list."""
+    activities = strava.sync()
+    gear_data = strava.sync_gear(activities, full=resync_gear)
+    return build_gear_report(
+        activities, gear_data, storage.load_maintenance(), storage.load_components())
+
+
+def _form_cost():
+    return float(request.form.get("cost") or 0)
+
+
+def _detail(gear_id):
+    return redirect(url_for('gear_detail', gear_id=gear_id))
+
+
+@app.route("/gear")
+def gear():
+    # ?resync_gear=1 re-fetches metadata for all gear (renames, retired flags).
+    resync = request.args.get('resync_gear') is not None
+    return render_template('gear.html', report=_build_report(resync_gear=resync))
+
+
+@app.route("/gear/<gear_id>")
+def gear_detail(gear_id):
+    report = _build_report()
+    match = next((g for g in report if g.gear_id == gear_id), None)
+    if match is None:
+        return redirect(url_for('gear'))
+    return render_template('gear_detail.html', g=match)
+
+
+@app.route("/gear/<gear_id>/price", methods=["POST"])
+def set_price(gear_id):
+    gear_data = storage.load_gear()
+    raw = request.form.get("purchase_price", "").strip()
+    gear_data.setdefault(gear_id, {})["purchase_price"] = float(raw) if raw else None
+    storage.save_gear(gear_data)
+    return _detail(gear_id)
+
+
+@app.route("/gear/<gear_id>/maintenance", methods=["POST"])
+def add_maintenance(gear_id):
+    entries = storage.load_maintenance()
+    entries.append({
+        "id": uuid.uuid4().hex[:8],
+        "gear_id": gear_id,
+        "date": request.form["date"],
+        "description": request.form.get("description", ""),
+        "cost": _form_cost(),
+        "notes": request.form.get("notes", ""),
+    })
+    storage.save_maintenance(entries)
+    return _detail(gear_id)
+
+
+@app.route("/gear/<gear_id>/maintenance/<entry_id>/delete", methods=["POST"])
+def delete_maintenance(gear_id, entry_id):
+    entries = [m for m in storage.load_maintenance() if m["id"] != entry_id]
+    storage.save_maintenance(entries)
+    return _detail(gear_id)
+
+
+@app.route("/gear/<gear_id>/components", methods=["POST"])
+def add_component(gear_id):
+    components = storage.load_components()
+    components.append({
+        "id": uuid.uuid4().hex[:8],
+        "gear_id": gear_id,
+        "name": request.form.get("name", ""),
+        "cost": _form_cost(),
+        "installed": request.form["installed"],
+        "removed": request.form.get("removed") or None,
+        "notes": request.form.get("notes", ""),
+    })
+    storage.save_components(components)
+    return _detail(gear_id)
+
+
+@app.route("/gear/<gear_id>/components/<entry_id>/remove", methods=["POST"])
+def remove_component(gear_id, entry_id):
+    components = storage.load_components()
+    for c in components:
+        if c["id"] == entry_id:
+            c["removed"] = request.form.get("removed") or datetime.date.today().isoformat()
+    storage.save_components(components)
+    return _detail(gear_id)
+
+
+@app.route("/gear/<gear_id>/components/<entry_id>/delete", methods=["POST"])
+def delete_component(gear_id, entry_id):
+    components = [c for c in storage.load_components() if c["id"] != entry_id]
+    storage.save_components(components)
+    return _detail(gear_id)
 
 
 @app.route("/")

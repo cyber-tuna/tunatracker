@@ -16,6 +16,7 @@ RESYNC_MARGIN_SECONDS = 30 * 24 * 3600
 
 TOKEN_URL = "https://www.strava.com/oauth/token"
 ACTIVITIES_URL = "https://www.strava.com/api/v3/athlete/activities"
+GEAR_URL = "https://www.strava.com/api/v3/gear/{}"
 
 
 def exchange_code(code):
@@ -112,3 +113,43 @@ def sync(full=False):
     merged = storage.merge_activities(cached, fetched)
     storage.save_activities(merged)
     return merged
+
+
+def fetch_gear(access_token, gear_id):
+    """Fetch one gear item's metadata, or None on failure (e.g. deleted gear)."""
+    headers = {'accept': 'application/json',
+               'authorization': f'Bearer {access_token}'}
+    res = requests.get(GEAR_URL.format(gear_id), headers=headers)
+    if res.status_code != 200:
+        return None
+    return res.json()
+
+
+def sync_gear(activities, full=False):
+    """Return the gear dict, fetching metadata for gear ids not yet cached.
+
+    Gear ids come from the activity cache. With DEBUG set, serves the local
+    cache without network calls. With full=True, re-fetches metadata for every
+    id (picks up renames, retired flags, updated odometers). A failed fetch
+    stores a stub so rendering works and the id isn't retried on every load.
+    """
+    cached = storage.load_gear()
+
+    if os.environ.get("DEBUG", None):
+        return cached
+
+    needed = {a["gear_id"] for a in activities if a.get("gear_id")}
+    if not full:
+        needed = {gid for gid in needed if "meta" not in cached.get(gid, {})}
+    if not needed:
+        return cached
+
+    access_token = valid_access_token()
+    for gear_id in needed:
+        meta = fetch_gear(access_token, gear_id)
+        if meta is None:
+            meta = {"id": gear_id, "name": gear_id}
+        cached.setdefault(gear_id, {})["meta"] = meta
+
+    storage.save_gear(cached)
+    return cached

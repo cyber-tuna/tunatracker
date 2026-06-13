@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tuna Tracker</title>
+    {% block head %}{% endblock %}
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            margin: 0;
+            padding: 16px;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        h1 { font-size: 1.6rem; margin: 0 0 8px; }
+        h2 { font-size: 1.2rem; margin: 24px 0 8px; }
+        h3 { font-size: 1rem; margin: 16px 0 6px; color: #444; }
+        p  { margin: 4px 0; }
+
+        .nav { margin: 0 0 20px; }
+        .nav a {
+            color: #FC4C02;
+            text-decoration: none;
+            font-weight: 600;
+            margin-right: 16px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            background: #fff;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 280px;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        th:last-child, td:last-child { border-right: none; }
+
+        /* Pin the label (first) column to the left edge (Excel-style frozen
+           column) so the row label stays visible while the other columns scroll
+           horizontally. It gets a distinct, slightly darker background that
+           deliberately ignores the row striping, plus a crisp 1px divider line
+           (first box-shadow) over a soft depth shadow (second). This reads as
+           "special, pinned" and keeps the scrolling cells from visually bleeding
+           into it at the seam. */
+        th:first-child, td:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: #ededed;
+            box-shadow: 1px 0 0 0 #ccc, 4px 0 6px -4px rgba(0, 0, 0, 0.15);
+        }
+
+        /* The title cell spans the full table width, so pin its text to the left
+           with a sticky inline span — the label stays visible while the cell
+           scrolls horizontally. left matches the cell padding so it lines up
+           with the label column beneath it. */
+        thead tr:first-child th .col-title {
+            position: sticky;
+            left: 12px;
+            display: inline-block;
+        }
+
+        thead tr:first-child th {
+            background: #FC4C02;
+            color: #fff;
+            text-align: left;
+            font-size: 0.9rem;
+            letter-spacing: 0.03em;
+            border-right: none;
+        }
+
+        thead tr:nth-child(2) th {
+            background: #ededed;
+            font-weight: 600;
+        }
+
+        tbody tr:nth-child(even) { background: #fafafa; }
+        tbody tr:last-child td   { background: #ededed; font-weight: 600; }
+
+        /* "plain" tables have no total row, so undo the gray/bold last-row
+           treatment above and keep their rows striped like the others. The
+           frozen first column keeps its pinned shading. */
+        table.plain tbody tr:last-child td { background: #fff; font-weight: 400; }
+        table.plain tbody tr:nth-child(even) td { background: #fafafa; }
+        table.plain tbody tr td:first-child { background: #ededed; }
+
+        a { color: #FC4C02; }
+
+        .tag {
+            background: #e0e0e0;
+            color: #555;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        form.add-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: flex-end;
+            margin-top: 8px;
+        }
+
+        form.add-form label {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.8rem;
+            color: #555;
+            gap: 2px;
+        }
+
+        input[type="text"], input[type="number"], input[type="date"] {
+            padding: 6px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background: #fff;
+        }
+
+        button {
+            background: #FC4C02;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 7px 14px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.subtle {
+            background: #e0e0e0;
+            color: #444;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+
+        form.inline { display: inline; }
+
+        .footer {
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .footer a { color: #FC4C02; text-decoration: none; font-weight: 500; }
+        .footer img { width: 130px; }
+
+        {% block style %}{% endblock %}
+    </style>
+</head>
+<body>
+
+<h1>Tuna Tracker</h1>
+
+<div class="nav">
+    <a href="{{ url_for('stats') }}">Stats</a>
+    <a href="{{ url_for('gear') }}">Gear</a>
+</div>
+
+{% block content %}{% endblock %}
+
+<div class="footer">
+    <a href="https://www.strava.com/">View on Strava</a>
+    <img src="/static/api_logo_pwrdBy_strava_horiz_light.png" alt="Powered by Strava">
+</div>
+
+</body>
+</html>
