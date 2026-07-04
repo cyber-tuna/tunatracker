@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% macro money(value) %}{% if value is none %}&mdash;{% else %}${{ '%.2f' % value }}{% endif %}{% endmacro %}
+
 {% block head %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 {% endblock %}
@@ -144,6 +146,41 @@
         {% for year in stats.get_years() %}<td><b>{{stats.get_count_by_year(year)}}</b></td>{% endfor %}
         <td></td>
     </tr>
+    </tbody>
+</table>
+</div>
+
+<div class="table-wrap">
+<table class="plain">
+    <thead>
+    <tr><th colspan="100"><span class="col-title">Gear</span></th></tr>
+    <tr>
+        <th></th>
+        <th>Type</th>
+        <th>Miles</th>
+        <th>Hours</th>
+        <th>Activities</th>
+        <th>Total Cost</th>
+        <th>$/mi</th>
+        <th>$/hr</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for g in report %}
+    <tr>
+        <td>
+            <a href="{{ url_for('gear_detail', gear_id=g.gear_id) }}">{{ g.name }}</a>
+            {% if g.retired %} <span class="tag">retired</span>{% endif %}
+        </td>
+        <td>{{ 'Bike' if g.is_bike else 'Shoes' }}</td>
+        <td>{{ g.miles }}</td>
+        <td>{{ g.hours }}</td>
+        <td>{{ g.count }}</td>
+        <td>{{ money(g.total_cost) }}</td>
+        <td>{{ money(g.cost_per_mile) }}</td>
+        <td>{{ money(g.cost_per_hour) }}</td>
+    </tr>
+    {% endfor %}
     </tbody>
 </table>
 </div>

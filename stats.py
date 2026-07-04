@@ -176,6 +176,16 @@ def component_totals(activities, component):
     return totals
 
 
+def usage_since(activities, gear_id, date):
+    """Distance/time accrued on a gear item strictly after a given date."""
+    totals = {"distance": 0, "moving_time": 0}
+    for a in activities:
+        if a.get("gear_id") == gear_id and _local_date(a) > date:
+            totals["distance"] += a["distance"]
+            totals["moving_time"] += a["moving_time"]
+    return totals
+
+
 def miles_since_service(activities, gear_id, maintenance):
     """Miles on a gear item strictly after its most recent service date.
 
@@ -184,12 +194,7 @@ def miles_since_service(activities, gear_id, maintenance):
     dates = [m["date"] for m in maintenance if m["gear_id"] == gear_id]
     if not dates:
         return None
-    last_service = max(dates)
-    meters = sum(
-        a["distance"] for a in activities
-        if a.get("gear_id") == gear_id and _local_date(a) > last_service
-    )
-    return _miles(meters)
+    return _miles(usage_since(activities, gear_id, max(dates))["distance"])
 
 
 class GearReport:
@@ -212,8 +217,13 @@ class GearReport:
 
         self.purchase_price = entry.get("purchase_price")
         self.maintenance = sorted(
-            (m for m in maintenance if m["gear_id"] == gear_id),
+            (dict(m) for m in maintenance if m["gear_id"] == gear_id),
             key=lambda m: m["date"], reverse=True)
+        for m in self.maintenance:
+            since = usage_since(activities, gear_id, m["date"])
+            m["miles_since"] = _miles(since["distance"])
+            m["hours_since"] = _hours(since["moving_time"])
+            m["cost_per_mile"] = _cost_per(m["cost"], m["miles_since"])
         self.maintenance_cost = sum(m["cost"] for m in self.maintenance)
 
         self.components = []

@@ -91,6 +91,7 @@ def stats():
         goal=goal,
         miles_chart=json.dumps(miles_chart),
         mt_chart=json.dumps(mt_chart),
+        report=_build_report(False),
         commute_miles=commute_miles_display,
     )
 

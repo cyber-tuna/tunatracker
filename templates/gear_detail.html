@@ -42,6 +42,9 @@
         <th>Date</th>
         <th>Description</th>
         <th>Cost</th>
+        <th>Miles Since</th>
+        <th>Hours Since</th>
+        <th>$/mi</th>
         <th>Notes</th>
         <th></th>
     </tr>
@@ -52,6 +55,9 @@
         <td>{{ m.date }}</td>
         <td style="text-align: left;">{{ m.description }}</td>
         <td>{{ money(m.cost) }}</td>
+        <td>{{ m.miles_since }}</td>
+        <td>{{ m.hours_since }}</td>
+        <td>{{ money(m.cost_per_mile) }}</td>
         <td style="text-align: left;">{{ m.notes }}</td>
         <td>
             <form class="inline" method="post"
@@ -61,7 +67,7 @@
         </td>
     </tr>
     {% else %}
-    <tr><td colspan="5" style="color: #777;">No maintenance logged yet.</td></tr>
+    <tr><td colspan="8" style="color: #777;">No maintenance logged yet.</td></tr>
     {% endfor %}
     </tbody>
 </table>
@@ -137,5 +143,5 @@
     </form>
 </div>
 
-<p><a href="{{ url_for('gear') }}">&larr; All gear</a></p>
+<p><a href="{{ url_for('stats') }}">&larr; Stats</a></p>
 {% endblock %}
