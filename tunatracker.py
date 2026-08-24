@@ -53,7 +53,10 @@ def stats():
         year, month = start.year, start.month
 
         activity_type = activity["sport_type"]
-        if activity["gear_id"] in VIRTUAL_RIDE_GEAR_IDS or activity["trainer"]:
+        # Strava's `trainer` flag marks any indoor activity, including treadmill
+        # runs, so gate on Ride to avoid lumping those runs in with cycling.
+        if activity["sport_type"] == "Ride" and (
+                activity["gear_id"] in VIRTUAL_RIDE_GEAR_IDS or activity["trainer"]):
             activity_type = "VirtualRide"
         # Apply after reclassification so the gear/trainer override works on the
         # raw sport_type before it gets shortened.
